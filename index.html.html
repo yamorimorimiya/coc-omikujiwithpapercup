@@ -1,0 +1,1488 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CoCシナリオおみくじ with 紙コップ卓</title>
+
+  <!-- Google Fonts: 全体用の丸ゴシック（Zen Maru Gothic / M PLUS Rounded 1c）＋おみくじ神々しさ用の明朝体（Shippori Mincho） -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Shippori+Mincho:wght@500;600;700;800&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            maru: ['"Zen Maru Gothic"', '"M PLUS Rounded 1c"', '"Hiragino Maru Gothic ProN"', 'sans-serif'],
+            mincho: ['"Shippori Mincho"', '"Yu Mincho"', '"Hiragino Mincho ProN"', 'serif'],
+          },
+          colors: {
+            shrineRed: '#E63946',
+            shrineCrimson: '#C1121F',
+            shrineGold: '#F4A261',
+            shrineYellow: '#FFD166',
+            washi: '#FFFDF7',
+            washiWarm: '#FFF6E5',
+            skyPop: '#4CC9F0',
+            sakura: '#FFB7B2',
+            matcha: '#2A9D8F',
+          },
+          boxShadow: {
+            pop: '0 6px 0 rgba(193, 18, 31, 0.25), 0 12px 24px rgba(230, 57, 70, 0.15)',
+            card: '0 10px 30px -5px rgba(180, 83, 9, 0.12), 0 4px 10px -2px rgba(0, 0, 0, 0.04)',
+            sacred: '0 14px 36px -6px rgba(180, 130, 40, 0.22), 0 0 0 1px rgba(212, 163, 74, 0.35)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* =========================================
+       全体ベース（丸ゴシック統一・和紙風ドット背景）
+       ========================================= */
+    body {
+      font-family: 'Zen Maru Gothic', 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif;
+      background-color: #FFF9EE;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(255, 209, 102, 0.28) 0%, transparent 40%),
+        radial-gradient(circle at 85% 20%, rgba(255, 183, 178, 0.28) 0%, transparent 40%),
+        radial-gradient(circle at 50% 85%, rgba(76, 201, 240, 0.16) 0%, transparent 45%),
+        radial-gradient(#F3D5B5 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 24px 24px;
+      color: #3D2C2E;
+      overflow-x: hidden;
+    }
+
+    /* 提灯のゆらゆら揺れアニメーション */
+    @keyframes lanternSway {
+      0%, 100% { transform: rotate(-4deg); }
+      50% { transform: rotate(4deg); }
+    }
+    .lantern-sway {
+      transform-origin: top center;
+      animation: lanternSway 3.6s ease-in-out infinite;
+    }
+    .lantern-sway-delay {
+      transform-origin: top center;
+      animation: lanternSway 4.1s ease-in-out infinite reverse;
+    }
+
+    /* おみくじ筒の待機時ふわふわ */
+    @keyframes floatIdle {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .omikuji-idle {
+      animation: floatIdle 2.8s ease-in-out infinite;
+    }
+
+    /* おみくじ筒をカシャカシャ振るアニメーション */
+    @keyframes shakeBox {
+      0% { transform: translate(0, 0) rotate(0deg); }
+      12% { transform: translate(-8px, -12px) rotate(-14deg); }
+      25% { transform: translate(8px, 6px) rotate(14deg); }
+      37% { transform: translate(-9px, -14px) rotate(-16deg); }
+      50% { transform: translate(9px, 8px) rotate(16deg); }
+      62% { transform: translate(-7px, -10px) rotate(-12deg); }
+      75% { transform: translate(6px, 5px) rotate(10deg); }
+      88% { transform: translate(-4px, -6px) rotate(-6deg); }
+      100% { transform: translate(0, 0) rotate(0deg); }
+    }
+    .omikuji-shaking {
+      animation: shakeBox 0.75s cubic-bezier(0.36, 0.07, 0.19, 0.97) 2 both;
+    }
+
+    /* おみくじ棒が飛び出すアニメーション */
+    @keyframes stickPop {
+      0% { transform: translate(-50%, 30px); opacity: 0; }
+      40% { opacity: 1; }
+      100% { transform: translate(-50%, -44px); opacity: 1; }
+    }
+    .stick-pop-out {
+      animation: stickPop 0.55s cubic-bezier(0.22, 1.4, 0.36, 1) forwards;
+    }
+
+    /* 結果カードの出現アニメーション */
+    @keyframes resultReveal {
+      0% { opacity: 0; transform: translateY(24px) scale(0.96); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .result-reveal {
+      animation: resultReveal 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* 背景の花びら・キラキラ */
+    @keyframes petalFall {
+      0% {
+        transform: translateY(-10vh) translateX(0) rotate(0deg);
+        opacity: 0;
+      }
+      12% { opacity: 0.75; }
+      85% { opacity: 0.65; }
+      100% {
+        transform: translateY(105vh) translateX(48px) rotate(360deg);
+        opacity: 0;
+      }
+    }
+    .petal {
+      position: fixed;
+      top: -10vh;
+      pointer-events: none;
+      z-index: 0;
+      animation-name: petalFall;
+      animation-timing-function: linear;
+      animation-iteration-count: infinite;
+    }
+
+    /* 結果演出パーティクル */
+    @keyframes burstFall {
+      0% {
+        transform: translate(0, 0) scale(0.5) rotate(0deg);
+        opacity: 1;
+      }
+      100% {
+        transform: translate(var(--tx), var(--ty)) scale(1.15) rotate(var(--rot));
+        opacity: 0;
+      }
+    }
+    .burst-particle {
+      position: fixed;
+      pointer-events: none;
+      z-index: 60;
+      animation: burstFall var(--dur) cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* 縦書き文字 */
+    .vertical-text {
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+      letter-spacing: 0.18em;
+    }
+
+    /* =========================================
+       おみくじ神々しさ専用スタイル（明朝体＋後光＋金色二重枠）
+       ========================================= */
+    .sacred-omikuji-paper {
+      font-family: 'Shippori Mincho', 'Yu Mincho', 'Hiragino Mincho ProN', serif;
+      background-color: #FFFDF8;
+      background-image:
+        radial-gradient(circle at 50% 0%, rgba(255, 223, 128, 0.32) 0%, rgba(255, 248, 225, 0.14) 42%, transparent 72%),
+        linear-gradient(180deg, #FFFDF6 0%, #FFF9EB 100%);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* 神々しい放射状の後光 */
+    @keyframes divineHaloSpin {
+      0% { transform: translate(-50%, -50%) rotate(0deg); }
+      100% { transform: translate(-50%, -50%) rotate(360deg); }
+    }
+    .divine-halo {
+      position: absolute;
+      top: 72px;
+      left: 50%;
+      width: 440px;
+      height: 440px;
+      background: repeating-conic-gradient(
+        from 0deg,
+        rgba(244, 185, 66, 0.11) 0deg 10deg,
+        transparent 10deg 20deg
+      );
+      border-radius: 9999px;
+      pointer-events: none;
+      mask-image: radial-gradient(circle, rgba(0, 0, 0, 0.9) 0%, transparent 68%);
+      -webkit-mask-image: radial-gradient(circle, rgba(0, 0, 0, 0.9) 0%, transparent 68%);
+      animation: divineHaloSpin 48s linear infinite;
+    }
+
+    .divine-halo-ominous {
+      background: repeating-conic-gradient(
+        from 0deg,
+        rgba(129, 140, 248, 0.12) 0deg 10deg,
+        transparent 10deg 20deg
+      );
+    }
+
+    /* 金色の二重枠線 */
+    .sacred-inner-frame {
+      border: 2px solid rgba(212, 163, 74, 0.55);
+      outline: 1px solid rgba(212, 163, 74, 0.3);
+      outline-offset: -6px;
+    }
+
+    /* ポップな3Dボタン */
+    .btn-pop-red {
+      background: linear-gradient(180deg, #FF5964 0%, #E63946 100%);
+      box-shadow: 0 5px 0 #B51722, 0 10px 20px rgba(230, 57, 70, 0.3);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
+    }
+    .btn-pop-red:hover {
+      filter: brightness(1.05);
+      transform: translateY(-2px);
+      box-shadow: 0 7px 0 #B51722, 0 14px 24px rgba(230, 57, 70, 0.35);
+    }
+    .btn-pop-red:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #B51722, 0 4px 10px rgba(230, 57, 70, 0.25);
+    }
+
+    .btn-pop-gold {
+      background: linear-gradient(180deg, #FFE082 0%, #F4A261 100%);
+      box-shadow: 0 4px 0 #C97A35, 0 8px 16px rgba(244, 162, 97, 0.3);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .btn-pop-gold:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 0 #C97A35, 0 10px 18px rgba(244, 162, 97, 0.35);
+    }
+    .btn-pop-gold:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #C97A35;
+    }
+
+    /* トースト通知 */
+    @keyframes toastIn {
+      0% { opacity: 0; transform: translate(-50%, 16px); }
+      100% { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .toast-show {
+      animation: toastIn 0.25s ease forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-maru antialiased selection:bg-shrineYellow/60">
+
+  <!-- 背景の舞う装飾コンテナ -->
+  <div id="ambient-petals" aria-hidden="true"></div>
+
+  <!-- 結果演出パーティクルコンテナ -->
+  <div id="burst-container" aria-hidden="true"></div>
+
+  <!-- 上部しめ縄＋提灯ヘッダー装飾 -->
+  <header class="relative z-10 w-full overflow-hidden pt-3 pb-2">
+    <div class="max-w-3xl mx-auto px-4 relative">
+      <!-- しめ縄・紙垂（SVG） -->
+      <svg viewBox="0 0 800 95" class="w-full h-auto drop-shadow-sm" aria-hidden="true">
+        <defs>
+          <linearGradient id="ropeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#E9C46A" />
+            <stop offset="50%" stop-color="#F4D58D" />
+            <stop offset="100%" stop-color="#D4A373" />
+          </linearGradient>
+        </defs>
+        <!-- しめ縄の綱 -->
+        <path d="M 10 22 Q 400 72 790 22" fill="none" stroke="url(#ropeGrad)" stroke-width="18" stroke-linecap="round" />
+        <path d="M 10 22 Q 400 72 790 22" fill="none" stroke="#C68B3C" stroke-width="2" stroke-dasharray="14 10" stroke-linecap="round" opacity="0.65" />
+        <!-- 紅白の結び紐 -->
+        <circle cx="400" cy="47" r="10" fill="#E63946" stroke="#FFFDF7" stroke-width="3" />
+        <!-- 紙垂（しで）4枚 -->
+        <g fill="#FFFFFF" stroke="#E5D5C5" stroke-width="1.5">
+          <polygon points="155,34 172,36 164,53 176,55 162,78 148,74 157,56 146,53" />
+          <polygon points="300,45 317,46 309,63 321,65 307,88 293,84 302,66 291,63" />
+          <polygon points="483,46 500,45 509,63 498,66 507,84 493,88 479,65 491,63" />
+          <polygon points="628,36 645,34 654,53 643,56 652,74 638,78 624,55 636,53" />
+        </g>
+      </svg>
+
+      <!-- 左右の揺れるポップ提灯 -->
+      <div class="hidden sm:block absolute top-6 left-2 lantern-sway" aria-hidden="true">
+        <svg width="46" height="72" viewBox="0 0 46 72">
+          <line x1="23" y1="0" x2="23" y2="12" stroke="#C1121F" stroke-width="2" />
+          <rect x="13" y="10" width="20" height="5" rx="2" fill="#3D2C2E" />
+          <ellipse cx="23" cy="36" rx="18" ry="22" fill="#FF5964" stroke="#C1121F" stroke-width="2" />
+          <ellipse cx="23" cy="36" rx="11" ry="21" fill="none" stroke="#FFD166" stroke-width="1.2" opacity="0.7" />
+          <text x="23" y="42" text-anchor="middle" fill="#FFFDF7" font-size="14" font-weight="900" font-family="'Zen Maru Gothic', sans-serif">運</text>
+          <rect x="14" y="56" width="18" height="5" rx="2" fill="#3D2C2E" />
+          <line x1="23" y1="61" x2="23" y2="70" stroke="#FFD166" stroke-width="3" stroke-linecap="round" />
+        </svg>
+      </div>
+
+      <div class="hidden sm:block absolute top-6 right-2 lantern-sway-delay" aria-hidden="true">
+        <svg width="46" height="72" viewBox="0 0 46 72">
+          <line x1="23" y1="0" x2="23" y2="12" stroke="#C1121F" stroke-width="2" />
+          <rect x="13" y="10" width="20" height="5" rx="2" fill="#3D2C2E" />
+          <ellipse cx="23" cy="36" rx="18" ry="22" fill="#FF5964" stroke="#C1121F" stroke-width="2" />
+          <ellipse cx="23" cy="36" rx="11" ry="21" fill="none" stroke="#FFD166" stroke-width="1.2" opacity="0.7" />
+          <text x="23" y="42" text-anchor="middle" fill="#FFFDF7" font-size="14" font-weight="900" font-family="'Zen Maru Gothic', sans-serif">縁</text>
+          <rect x="14" y="56" width="18" height="5" rx="2" fill="#3D2C2E" />
+          <line x1="23" y1="61" x2="23" y2="70" stroke="#FFD166" stroke-width="3" stroke-linecap="round" />
+        </svg>
+      </div>
+
+      <!-- タイトルブロック（丸ゴシック） -->
+      <div class="text-center mt-1 sm:-mt-3">
+        <div class="inline-flex items-center gap-1.5 bg-white/90 border-2 border-shrineRed/20 text-shrineCrimson text-xs sm:text-sm font-extrabold px-4 py-1 rounded-full shadow-sm mb-3">
+          <span>⛩️</span>
+          <span>紙コップ卓 謹製・開運神社</span>
+          <span>✨</span>
+        </div>
+
+        <h1 class="text-2xl sm:text-4xl font-black tracking-wide text-shrineCrimson drop-shadow-sm leading-tight">
+          CoCシナリオおみくじ
+          <span class="block sm:inline text-lg sm:text-2xl text-amber-600 mt-1 sm:mt-0 sm:ml-2">with 紙コップ卓</span>
+        </h1>
+
+        <p class="mt-2.5 text-sm sm:text-base text-stone-600 font-bold max-w-xl mx-auto leading-relaxed">
+          今年の運勢を紙コップ卓にて公開中のシナリオと共に占います。
+        </p>
+      </div>
+    </div>
+  </header>
+
+  <!-- メインコンテンツ -->
+  <main class="relative z-10 flex-1 w-full max-w-2xl mx-auto px-4 pt-3 pb-12">
+
+    <!-- =====================================
+         1. 初期画面（鳥居＆おみくじ筒ステージ）
+         ===================================== -->
+    <section id="draw-stage" class="bg-washi/95 border-4 border-shrineRed/20 rounded-3xl shadow-card p-6 sm:p-9 text-center relative overflow-hidden">
+      <!-- 四隅のポップ和柄アクセント -->
+      <div class="absolute top-3 left-3 w-5 h-5 border-t-4 border-l-4 border-shrineYellow rounded-tl-lg" aria-hidden="true"></div>
+      <div class="absolute top-3 right-3 w-5 h-5 border-t-4 border-r-4 border-shrineYellow rounded-tr-lg" aria-hidden="true"></div>
+      <div class="absolute bottom-3 left-3 w-5 h-5 border-b-4 border-l-4 border-shrineYellow rounded-bl-lg" aria-hidden="true"></div>
+      <div class="absolute bottom-3 right-3 w-5 h-5 border-b-4 border-r-4 border-shrineYellow rounded-br-lg" aria-hidden="true"></div>
+
+      <!-- 鳥居シルエット背景 -->
+      <div class="relative flex flex-col items-center justify-center py-4">
+        <svg viewBox="0 0 260 190" class="w-56 sm:w-64 h-auto opacity-90 select-none" aria-hidden="true">
+          <!-- 太陽の丸 -->
+          <circle cx="130" cy="95" r="72" fill="#FFE599" opacity="0.45" />
+          <!-- 笠木（上の反った屋根） -->
+          <path d="M 18 42 Q 130 56 242 42 L 248 28 Q 130 44 12 28 Z" fill="#C1121F" />
+          <path d="M 24 44 Q 130 57 236 44 L 236 52 Q 130 64 24 52 Z" fill="#E63946" />
+          <!-- 貫（横木） -->
+          <rect x="38" y="72" width="184" height="14" rx="5" fill="#E63946" />
+          <!-- 額束 -->
+          <rect x="119" y="51" width="22" height="28" rx="3" fill="#3D2C2E" stroke="#FFD166" stroke-width="2" />
+          <!-- 左右の柱 -->
+          <rect x="64" y="48" width="16" height="132" rx="4" fill="#E63946" />
+          <rect x="180" y="48" width="16" height="132" rx="4" fill="#E63946" />
+          <!-- 柱の台座 -->
+          <rect x="58" y="170" width="28" height="12" rx="4" fill="#3D2C2E" />
+          <rect x="174" y="170" width="28" height="12" rx="4" fill="#3D2C2E" />
+        </svg>
+
+        <!-- おみくじ筒本体（クリック＆キーボード操作可能） -->
+        <div
+          id="omikuji-box"
+          role="button"
+          tabindex="0"
+          aria-label="おみくじ筒を振っておみくじを引く"
+          class="relative -mt-32 mb-4 cursor-pointer omikuji-idle group focus:outline-none focus:ring-4 focus:ring-shrineYellow rounded-2xl p-2"
+        >
+          <!-- 飛び出すおみくじ棒 -->
+          <div id="omikuji-stick" class="absolute left-1/2 top-4 -translate-x-1/2 w-3.5 h-20 bg-amber-100 border-2 border-amber-400 rounded-t-full opacity-0 flex flex-col items-center pt-1.5 shadow-sm z-0">
+            <span class="w-1.5 h-4 bg-shrineRed rounded-full"></span>
+          </div>
+
+          <!-- 六角柱風のおみくじ筒 -->
+          <div class="relative z-10 w-24 h-40 mx-auto rounded-2xl bg-gradient-to-br from-amber-100 via-amber-200 to-amber-300 border-4 border-amber-700/70 shadow-lg flex flex-col items-center justify-center transition-transform group-hover:scale-105">
+            <!-- 上蓋 -->
+            <div class="absolute -top-2.5 inset-x-1 h-5 rounded-full bg-amber-700 border-2 border-amber-900/40 flex items-center justify-center">
+              <div class="w-4 h-1.5 rounded-full bg-stone-900/80"></div>
+            </div>
+            <!-- 赤い帯ラベル（おみくじ文字なので明朝体） -->
+            <div class="bg-washi border-2 border-shrineRed rounded-lg px-2.5 py-2 shadow-inner">
+              <span class="vertical-text font-mincho font-extrabold text-shrineCrimson text-lg leading-none tracking-widest">御神籤</span>
+            </div>
+            <!-- 下飾り -->
+            <div class="absolute bottom-2 inset-x-3 h-1.5 rounded-full bg-amber-700/30"></div>
+          </div>
+        </div>
+      </div>
+
+      <p id="draw-status-text" class="text-sm sm:text-base font-bold text-stone-600 mb-5">
+        筒をタップするか、下のボタンからおみくじを引いてね！
+      </p>
+
+      <!-- おみくじを引くボタン -->
+      <button
+        id="draw-btn"
+        type="button"
+        class="btn-pop-red w-full sm:w-auto min-w-[260px] px-8 py-4 rounded-2xl text-white font-black text-lg sm:text-xl tracking-wider flex items-center justify-center gap-2.5 mx-auto cursor-pointer"
+      >
+        <span class="text-2xl">🎋</span>
+        <span>おみくじを引く！</span>
+        <span class="text-2xl">✨</span>
+      </button>
+
+      <!-- 運勢ラインナップ紹介（丸ゴシック） -->
+      <div class="mt-7 pt-5 border-t-2 border-dashed border-amber-200">
+        <p class="text-xs font-bold text-stone-500 mb-2">全12種類の運勢＆紙コップ卓シナリオが収録されています</p>
+        <div class="flex flex-wrap items-center justify-center gap-1.5 text-xs font-bold text-stone-600">
+          <span class="px-2 py-0.5 bg-amber-100/80 rounded-full">🎉大吉</span>
+          <span class="px-2 py-0.5 bg-amber-100/80 rounded-full">✨中吉</span>
+          <span class="px-2 py-0.5 bg-amber-100/80 rounded-full">😊小吉</span>
+          <span class="px-2 py-0.5 bg-emerald-100/80 rounded-full">🍀吉</span>
+          <span class="px-2 py-0.5 bg-sky-100/80 rounded-full">🌤️半吉</span>
+          <span class="px-2 py-0.5 bg-lime-100/80 rounded-full">🌱末吉</span>
+          <span class="px-2 py-0.5 bg-yellow-100/80 rounded-full">🌼末小吉</span>
+          <span class="px-2 py-0.5 bg-slate-200/80 rounded-full">☁️凶</span>
+          <span class="px-2 py-0.5 bg-blue-100/80 rounded-full">💧小凶</span>
+          <span class="px-2 py-0.5 bg-indigo-100/80 rounded-full">🌧️半凶</span>
+          <span class="px-2 py-0.5 bg-purple-100/80 rounded-full">🌀末凶</span>
+          <span class="px-2 py-0.5 bg-rose-200/80 rounded-full">💀大凶</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================
+         2. 結果表示エリア（最初は非表示）
+         ===================================== -->
+    <section id="result-stage" class="hidden space-y-5">
+
+      <!-- ① 神々しい御神籤（おみくじ本体：明朝体専用エリア） -->
+      <article id="sacred-paper" class="sacred-omikuji-paper rounded-3xl shadow-sacred p-3 sm:p-4 result-reveal">
+        <!-- 回転する神々しい後光 -->
+        <div id="divine-halo" class="divine-halo" aria-hidden="true"></div>
+
+        <!-- 金色の二重枠の内側 -->
+        <div class="sacred-inner-frame rounded-2xl px-5 py-7 sm:px-8 sm:py-9 relative z-10">
+          <!-- 上部飾り（御神籤印） -->
+          <div class="flex flex-col items-center text-center mb-6">
+            <span class="inline-block text-xs sm:text-sm font-semibold tracking-[0.35em] text-amber-800/90 border-y border-amber-500/40 py-1 px-4 mb-4">
+              御 神 籤
+            </span>
+
+            <!-- 運勢ランク（明朝体・神々しく大きく） -->
+            <div class="flex items-center justify-center gap-3 sm:gap-4">
+              <span id="result-emoji-left" class="text-3xl sm:text-4xl drop-shadow-sm" aria-hidden="true"></span>
+              <h2 id="result-rank" class="text-4xl sm:text-5xl font-extrabold tracking-[0.22em] pl-[0.22em] drop-shadow-sm"></h2>
+              <span id="result-emoji-right" class="text-3xl sm:text-4xl drop-shadow-sm" aria-hidden="true"></span>
+            </div>
+
+            <!-- 金線の区切り飾り -->
+            <div class="flex items-center justify-center gap-3 mt-5 w-full max-w-xs" aria-hidden="true">
+              <span class="h-px flex-1 bg-gradient-to-r from-transparent to-amber-500/60"></span>
+              <span class="text-amber-600 text-xs">✦</span>
+              <span class="h-px flex-1 bg-gradient-to-l from-transparent to-amber-500/60"></span>
+            </div>
+          </div>
+
+          <!-- 【 御託宣 】 -->
+          <div class="text-center mb-7">
+            <h3 class="text-sm sm:text-base font-bold tracking-[0.25em] text-amber-900 mb-3">
+              【 御託宣 】
+            </h3>
+            <p id="result-oracle" class="text-base sm:text-lg font-medium text-stone-800 leading-loose whitespace-pre-line tracking-wide"></p>
+          </div>
+
+          <!-- 運勢4項目（願望・商売・失物・待人） -->
+          <div class="bg-white/75 border border-amber-400/40 rounded-xl p-4 sm:p-5">
+            <dl id="result-items" class="divide-y divide-amber-200/70 text-sm sm:text-base"></dl>
+          </div>
+        </div>
+      </article>
+
+      <!-- ② ラッキーシナリオ紹介カード（丸ゴシック・明るくポップ） -->
+      <article class="bg-washi/95 border-4 border-shrineRed/20 rounded-3xl shadow-card p-5 sm:p-7 result-reveal">
+        <div class="flex flex-wrap items-center gap-2 mb-2">
+          <span class="inline-flex items-center gap-1 bg-shrineRed text-white text-xs font-black px-3 py-1 rounded-full shadow-sm">
+            <span id="scenario-symbol"></span>
+            <span>ラッキーシナリオ</span>
+          </span>
+          <span id="scenario-author" class="text-xs sm:text-sm font-bold text-stone-500"></span>
+        </div>
+
+        <h3 id="scenario-title" class="text-xl sm:text-2xl font-black text-stone-800 leading-snug mb-3.5"></h3>
+
+        <!-- あらすじ・導入文 -->
+        <div id="scenario-intro" class="bg-washiWarm/90 border-l-4 border-shrineGold rounded-r-xl p-3.5 sm:p-4 text-sm text-stone-700 leading-relaxed whitespace-pre-line mb-4"></div>
+
+        <!-- シナリオ概要 -->
+        <div id="scenario-overview" class="bg-skyPop/10 border border-skyPop/30 rounded-xl p-3.5 sm:p-4 space-y-2 text-sm text-stone-700 leading-relaxed mb-4"></div>
+
+        <!-- こんな方におすすめ -->
+        <div class="bg-amber-50/80 border border-shrineGold/40 rounded-xl p-3.5 sm:p-4 mb-5">
+          <h4 class="text-sm font-black text-shrineCrimson mb-2 flex items-center gap-1.5">
+            <span>✨</span>
+            <span>【こんな方におすすめです】</span>
+          </h4>
+          <ul id="scenario-recommend" class="space-y-1.5 text-sm text-stone-700 font-medium"></ul>
+        </div>
+
+        <!-- 埋め込み風リッチリンクカード（BOOTH / TALTO） -->
+        <a
+          id="scenario-link-card"
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="group block rounded-2xl border-2 p-4 sm:p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
+        >
+          <div class="flex items-center gap-3.5 sm:gap-4">
+            <!-- サービスアイコン -->
+            <div id="link-badge-icon" class="shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center text-white font-black text-xl shadow-sm"></div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2 mb-0.5">
+                <span id="link-service-pill" class="text-[11px] font-black px-2 py-0.5 rounded-full text-white"></span>
+                <span id="link-domain" class="text-xs font-bold text-stone-400 truncate"></span>
+              </div>
+              <p id="link-card-title" class="text-sm sm:text-base font-black text-stone-800 truncate group-hover:underline"></p>
+              <p id="link-card-sub" class="text-xs font-bold text-stone-500 mt-0.5 truncate"></p>
+            </div>
+            <div class="shrink-0 w-9 h-9 rounded-full bg-white/90 border border-stone-200 flex items-center justify-center text-stone-600 group-hover:translate-x-0.5 transition-transform">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+              </svg>
+            </div>
+          </div>
+        </a>
+      </article>
+
+      <!-- ③ シェア＆もう一度引くアクションカード（丸ゴシック） -->
+      <section class="bg-washi/95 border-4 border-shrineYellow/40 rounded-3xl shadow-card p-5 sm:p-6 text-center space-y-4 result-reveal">
+        <p class="text-sm font-black text-stone-700">
+          📣 占いの結果をみんなにシェアしよう！
+        </p>
+
+        <!-- シェア＆コピーボタン群 -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3">
+          <button
+            id="share-x-btn"
+            type="button"
+            class="flex-1 inline-flex items-center justify-center gap-2 bg-stone-900 hover:bg-stone-800 active:scale-[0.98] text-white font-extrabold text-sm sm:text-base px-5 py-3.5 rounded-2xl shadow-md transition cursor-pointer"
+          >
+            <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+            </svg>
+            <span>Xで結果をポスト</span>
+          </button>
+
+          <button
+            id="copy-url-btn"
+            type="button"
+            class="btn-pop-gold flex-1 inline-flex items-center justify-center gap-2 text-stone-900 font-extrabold text-sm sm:text-base px-5 py-3.5 rounded-2xl cursor-pointer"
+          >
+            <span>🔗</span>
+            <span>結果URLをコピー</span>
+          </button>
+        </div>
+
+        <!-- 結果URLプレビュー欄 -->
+        <div class="bg-amber-50/90 border border-amber-200 rounded-xl px-3 py-2 text-left">
+          <div class="text-[11px] font-bold text-amber-800 mb-0.5">共有用URL（この結果に直接アクセスできます）</div>
+          <div id="result-url-preview" class="text-xs font-mono text-stone-600 truncate select-all"></div>
+        </div>
+
+        <!-- もう一度引く・トップへ戻る -->
+        <div class="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
+          <button
+            id="redraw-btn"
+            type="button"
+            class="btn-pop-red w-full sm:w-auto px-7 py-3.5 rounded-2xl text-white font-black text-base tracking-wide inline-flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <span>🎋</span>
+            <span>もういちど引く！</span>
+          </button>
+
+          <button
+            id="back-top-btn"
+            type="button"
+            class="w-full sm:w-auto px-5 py-3 rounded-2xl bg-white hover:bg-amber-50 border-2 border-stone-200 text-stone-600 font-bold text-sm transition cursor-pointer"
+          >
+            鳥居の前に戻る
+          </button>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <!-- フッター -->
+  <footer class="relative z-10 text-center py-5 px-4 text-xs font-bold text-stone-500">
+    <p>⛩️ CoCシナリオおみくじ with 紙コップ卓 ⛩️</p>
+  </footer>
+
+  <!-- トースト通知（alert() の代替） -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-stone-900/95 text-white text-sm font-bold px-5 py-3 rounded-full shadow-xl whitespace-nowrap"
+  ></div>
+
+  <script>
+    /**
+     * ============================================================
+     * CoCシナリオおみくじ with 紙コップ卓 — 全12種類のおみくじデータ
+     * （event_table.txt の内容を忠実に収録）
+     * ============================================================
+     */
+    const OMIKUJI_DATA = [
+      {
+        id: "daikichi",
+        rank: "大吉",
+        emoji: "🎉",
+        mood: "lucky",
+        rankColorClass: "text-shrineCrimson",
+        oracle: "一年の始まりからよき風が吹き、あなたの背を押すことでしょう。\n予想外の困難も、思い返せばあなたの助けのきっかけとなるかもしれません。",
+        items: [
+          { label: "願望", text: "努力すれば叶う。" },
+          { label: "商売", text: "上手くいく。誠実な対応が功を成す。" },
+          { label: "失物", text: "意外なところから見つかる。" },
+          { label: "待人", text: "遅れるが来る。信頼が鍵となる。" }
+        ],
+        symbol: "∀",
+        scenarioTitle: "ラプソディックホテル",
+        author: "作者：てぃす",
+        intro: "～ホテルパトリア　コンシェルジュの心得～\n1、お客様に〝NO〟と言ってはならない\n2、お客様のプライバシーと秘密は必ず守ること\n3、お客様に危害を及ぼす事象には速やかに対処すること",
+        overview: [
+          "舞台：1920年代アメリカ　NY",
+          "PL人数：1人(ソロシナリオ)",
+          "PC人数：2人（キャラクターシート2枚使用）",
+          "職業HO：\n　PC1:コンシェルジュ　新規探索者推奨\n　PC2:職業自由　継続探索者推奨"
+        ],
+        recommend: [
+          "クラシックホテルが好き！",
+          "ホテルコンシェルジュになってみたい",
+          "ジャズエイジ探索者の継続シナリオを探している",
+          "群像劇が好き"
+        ],
+        url: "https://yamori-trpg.booth.pm/items/7588418"
+      },
+      {
+        id: "chukichi",
+        rank: "中吉",
+        emoji: "✨",
+        mood: "lucky",
+        rankColorClass: "text-amber-600",
+        oracle: "頼りある味方が現れますが、試練は訪れます。\n手を取り合って勇気ある一歩を踏み出すことこそが重要です。",
+        items: [
+          { label: "願望", text: "こころ正しくすればかなう。" },
+          { label: "商売", text: "あせらず時を待て。" },
+          { label: "失物", text: "遅ければなし。角に用心せよ。" },
+          { label: "待人", text: "来る。大事にせよ。" }
+        ],
+        symbol: "✦",
+        scenarioTitle: "Replica Cakes of Cheeky",
+        author: "作者：やもり",
+        intro: "吹きすさぶ風に煽られて、とっさに手を掴む。\n互いに支え合うために繋いだ手は緊張からかつめたかった。\n目の前には煌びやかな夜景があなたを嘲笑うかのように広がる。",
+        overview: [
+          "舞台：現代日本だが海外に改変可",
+          "PL人数：1人(KPCを出してのタイマンシナリオ)",
+          "使える技能：探索系技能、交渉系技能、《水泳》《人類学》など",
+          "推定時間：3-4時間",
+          "ロスト率：低",
+          "事前情報：探索者はここ数年で投資をメインに多くの資産を築いた著名人、伊青重乃(いせｰしげの)のパーティーに招待される。"
+        ],
+        recommend: [
+          "うちよそでおしゃれをしてひどい目に遭いたい",
+          "高所から落下する二人が好き",
+          "タイマンシがしたいけどクトゥルフ神話要素も欲しい"
+        ],
+        url: "https://yamori-trpg.booth.pm/items/7148908"
+      },
+      {
+        id: "shokichi",
+        rank: "小吉",
+        emoji: "😊",
+        mood: "lucky",
+        rankColorClass: "text-orange-600",
+        oracle: "過去や現在を見返すいい機会になるでしょう。\n己への過信や慢心は命取りとなるため気を付けるべきです。",
+        items: [
+          { label: "願望", text: "心のままになる。" },
+          { label: "商売", text: "さわりあり。健康に気をつけよ。" },
+          { label: "失物", text: "探せば出づべし。" },
+          { label: "待人", text: "たよりあり。遅ければ来たらず。" }
+        ],
+        symbol: "◉",
+        scenarioTitle: "此岸とから騒ぎ",
+        author: "作者：てぃす",
+        intro: "終わらない残業の日々を送る探索者は、ある夜奇妙なディスコティークに迷い込む。\nそんなことより、今は只管(ひたすら)帰りたい。",
+        overview: [
+          "舞台：現代日本",
+          "PL人数：1人(ソロシナリオ)",
+          "推奨技能：〈目星〉〈図書館〉\n※〈図書館〉は〈目星〉で代用可",
+          "推定時間：3~4時間",
+          "推奨探索者：高いPOWがあること。また、事前HOに当てはまる探索者であれば新規/継続不問。",
+          "事前HO：あなたは仕事に忙殺される日々を送っており、心身が疲弊している。\n※疲弊の程度は、PLの解釈に任せる。"
+        ],
+        recommend: [
+          "昭和・平成初期チックな雰囲気に惹かれる",
+          "非線形で自由な探索がしてみたい",
+          "ダイスロールでヒヤヒヤドキドキしたい"
+        ],
+        url: "https://yamori-trpg.booth.pm/items/8536185"
+      },
+      {
+        id: "kichi",
+        rank: "吉",
+        emoji: "🍀",
+        mood: "lucky",
+        rankColorClass: "text-emerald-700",
+        oracle: "穢れを掃えばおのずと良い風が吹きます。\n予想外の出来事も増えますが、その分新しい出会いもあるでしょう。",
+        items: [
+          { label: "願望", text: "人の助けにて叶う。" },
+          { label: "商売", text: "後難し。しかし利あり。" },
+          { label: "失物", text: "家の内にあり。整理整頓が鍵。" },
+          { label: "待人", text: "驚く事あり。心のままに受け止めよ。" }
+        ],
+        symbol: "◉",
+        scenarioTitle: "ヒュギエイアの煩悶",
+        author: "作者：やもり",
+        intro: "探索者達は特殊清掃・遺品整理を営む【特殊清掃こしかけ N市中央事業所】で働いている。\nこしかけはクライン生命保険相互会社東京支部の運営する組織のうちの一つであり、所属人数は少ないがアットホームな雰囲気の職場だ。",
+        overview: [
+          "舞台：現代日本",
+          "PL人数：3人",
+          "推奨技能：〈清掃に適切だと思う技能〉\n[清掃に適切だと思う技能の例：〈芸術：掃除〉〈化学〉〈薬学〉〈杖〉]",
+          "推定時間：14時間程度(全4話。1～3話：各3時間、4話：5時間）"
+        ],
+        recommend: [
+          "掃除をしたい",
+          "仕事をしたい",
+          "人の家の間取りが好き",
+          "邦画ドラマのような雰囲気のストーリーが好き"
+        ],
+        url: "https://yamori-trpg.booth.pm/items/8979305"
+      },
+      {
+        id: "hankichi",
+        rank: "半吉",
+        emoji: "🌤️",
+        mood: "lucky",
+        rankColorClass: "text-sky-700",
+        oracle: "大変な困難が待ち受けますが、乗り越えることで成長ができます。\n自分自身に自信をもって気を強く進みましょう。",
+        items: [
+          { label: "願望", text: "信心すれば叶う。敬虔さが必要。" },
+          { label: "商売", text: "さわりあり。健康に気をつけよ。" },
+          { label: "失物", text: "遅いが出づべし。高き所にあり。" },
+          { label: "待人", text: "つれがある。内容には用心せよ。" }
+        ],
+        symbol: "∀",
+        scenarioTitle: "Gunshot breaking the silence",
+        author: "作者：やもり",
+        intro: "光は闇の中に輝いている。闇はこれに打ち勝たなかった。\n ＿＿＿＿ヨハネによる福音書 1章5節",
+        overview: [
+          "舞台：1932年8月　ニューヨーク　マンハッタン島",
+          "PL人数：3～4人",
+          "推奨技能：高SAN値《銃火器を含む戦闘技能》《目星》《図書館》《聞き耳》",
+          "推定時間：前章5時間、後章5時間",
+          "ロスト率：中",
+          "職業HO：HO 聖職者(神父及び、シスター)、HO 探偵、HO マフィア"
+        ],
+        recommend: [
+          "原作小説に触れたストーリーの登場人物になりたい",
+          "時代物が好き",
+          "ジャズエイジ探索者の継続シナリオを探している",
+          "ドデカダイスロールを振りたい"
+        ],
+        url: "https://talto.cc/projects/lN0KDmRrDRoUJMZNruPph"
+      },
+      {
+        id: "suekichi",
+        rank: "末吉",
+        emoji: "🌱",
+        mood: "lucky",
+        rankColorClass: "text-lime-700",
+        oracle: "惰性が、日常の軋轢を生みますがなんとか挽回する余地はあります。\n周りの様子に耳を傾けて、慎重に進みましょう。",
+        items: [
+          { label: "願望", text: "さわりありてかないがたし。" },
+          { label: "商売", text: "扱こうて損せず。" },
+          { label: "失物", text: "出難し。無理に探すべからず。" },
+          { label: "待人", text: "たよりあるが用心せよ。" }
+        ],
+        symbol: "✦",
+        scenarioTitle: "詰まっている",
+        author: "作者:やもり",
+        intro: "深夜零時に帰宅した探索者は、自宅の洗濯機が壊れていたことに気が付く。\n溜まった洗濯物、回ってきた回覧板。探索者は、疲れた体を叱咤してもう一度暗い道へ出ていくことになる。",
+        overview: [
+          "舞台：現代日本　深夜帰宅時",
+          "PL人数：1人(ソロシナリオ)",
+          "推奨技能：《目星》《聞き耳》11(7版では55)以上のDEX",
+          "推定時間：1時間",
+          "ロスト率：低"
+        ],
+        recommend: [
+          "突発卓でさっと準備できるソロシナリオが欲しい",
+          "短い時間でライトに怖い目に遭いたい",
+          "日常に潜むホラーが好き",
+          "継続探索者を死なない程度に嫌な目に遭わせたい"
+        ],
+        url: "https://yamori-trpg.booth.pm/items/5066972"
+      },
+      {
+        id: "sueshokichi",
+        rank: "末小吉",
+        emoji: "🌼",
+        mood: "lucky",
+        rankColorClass: "text-amber-700",
+        oracle: "禍福は糾える縄の如し。\n困難は一つとは限りませんが、努力によって改善はされます。\nA piece of cakeとはいきませんが努力に報いは訪れるでしょう。",
+        items: [
+          { label: "願望", text: "遅けれども叶う。" },
+          { label: "商売", text: "相手よく選べ。" },
+          { label: "失物", text: "人の手にあり。" },
+          { label: "待人", text: "来るがさわりあり。" }
+        ],
+        symbol: "✦",
+        scenarioTitle: "Replica Cakes of Cheeky",
+        author: "作者：やもり",
+        intro: "吹きすさぶ風に煽られて、とっさに手を掴む。\n互いに支え合うために繋いだ手は緊張からかつめたかった。\n目の前には煌びやかな夜景があなたを嘲笑うかのように広がる。",
+        overview: [
+          "舞台：現代日本だが海外に改変可",
+          "PL人数：1人(KPCを出してのタイマンシナリオ)",
+          "使える技能：探索系技能、交渉系技能、《水泳》《人類学》など",
+          "推定時間：3-4時間",
+          "ロスト率：低",
+          "事前情報：探索者はここ数年で投資をメインに多くの資産を築いた著名人、伊青重乃(いせｰしげの)のパーティーに招待される。"
+        ],
+        recommend: [
+          "うちよそでおしゃれをしてひどい目に遭いたい",
+          "高所から落下する二人が好き",
+          "タイマンシがしたいけどクトゥルフ神話要素も欲しい"
+        ],
+        url: "https://yamori-trpg.booth.pm/items/7148908"
+      },
+      {
+        id: "kyo",
+        rank: "凶",
+        emoji: "☁️",
+        mood: "ominous",
+        rankColorClass: "text-slate-700",
+        oracle: "無理が祟って窮地に陥ることもあります。\n無謀無策は危険なので避けましょう。",
+        items: [
+          { label: "願望", text: "信心すれば叶う。" },
+          { label: "商売", text: "急ぐな。心身を優先せよ。" },
+          { label: "失物", text: "遅ければなし。悠長には待ってくれない。" },
+          { label: "待人", text: "当方から尋ねよ。" }
+        ],
+        symbol: "◉",
+        scenarioTitle: "此岸とから騒ぎ",
+        author: "作者：てぃす",
+        intro: "終わらない残業の日々を送る探索者は、ある夜奇妙なディスコティークに迷い込む。\nそんなことより、今は只管(ひたすら)帰りたい。",
+        overview: [
+          "舞台：現代日本",
+          "PL人数：1人(ソロシナリオ)",
+          "推奨技能：〈目星〉〈図書館〉\n※〈図書館〉は〈目星〉で代用可",
+          "推定時間：3~4時間",
+          "推奨探索者：高いPOWがあること。また、事前HOに当てはまる探索者であれば新規/継続不問。",
+          "事前HO：あなたは仕事に忙殺される日々を送っており、心身が疲弊している。\n※疲弊の程度は、PLの解釈に任せる。"
+        ],
+        recommend: [
+          "昭和・平成初期チックな雰囲気に惹かれる",
+          "非線形で自由な探索がしてみたい",
+          "ダイスロールでヒヤヒヤドキドキしたい"
+        ],
+        url: "https://yamori-trpg.booth.pm/items/8536185"
+      },
+      {
+        id: "shokyo",
+        rank: "小凶",
+        emoji: "💧",
+        mood: "ominous",
+        rankColorClass: "text-blue-700",
+        oracle: "重要な時ほど困難が訪れやすくなっています。\nなあなあにせず、一つ一つ取り組むことが成功への一歩です。",
+        items: [
+          { label: "願望", text: "叶いがたし" },
+          { label: "商売", text: "大利あるが紙一重。慎重さが命。" },
+          { label: "失物", text: "出難し。用心せよ。" },
+          { label: "待人", text: "来るが驚く事あり。" }
+        ],
+        symbol: "∀",
+        scenarioTitle: "ラプソディックホテル",
+        author: "作者：てぃす",
+        intro: "～ホテルパトリア　コンシェルジュの心得～\n1、お客様に〝NO〟と言ってはならない\n2、お客様のプライバシーと秘密は必ず守ること\n3、お客様に危害を及ぼす事象には速やかに対処すること",
+        overview: [
+          "舞台：1920年代アメリカ　NY",
+          "PL人数：1人(ソロシナリオ)",
+          "PC人数：2人（キャラクターシート2枚使用）",
+          "職業HO：\n　PC1:コンシェルジュ　新規探索者推奨\n　PC2:職業自由　継続探索者推奨"
+        ],
+        recommend: [
+          "クラシックホテルが好き！",
+          "ホテルコンシェルジュになってみたい",
+          "ジャズエイジ探索者の継続シナリオを探している",
+          "群像劇が好き"
+        ],
+        url: "https://yamori-trpg.booth.pm/items/7588418"
+      },
+      {
+        id: "hankyo",
+        rank: "半凶",
+        emoji: "🌧️",
+        mood: "ominous",
+        rankColorClass: "text-indigo-700",
+        oracle: "大災害の予兆がありますが、行動次第で回避できます。\n身の回りを整え、真摯におのれの職務を全うするべきでしょう。",
+        items: [
+          { label: "願望", text: "思わぬ方より叶う。" },
+          { label: "商売", text: "さわりあり。真面目な態度で向き合え。" },
+          { label: "失物", text: "出難し。用心せよ。" },
+          { label: "待人", text: "音信あり。注意を払え。" }
+        ],
+        symbol: "◉",
+        scenarioTitle: "ヒュギエイアの煩悶",
+        author: "作者：やもり",
+        intro: "探索者達は特殊清掃・遺品整理を営む【特殊清掃こしかけ N市中央事業所】で働いている。\nこしかけはクライン生命保険相互会社東京支部の運営する組織のうちの一つであり、所属人数は少ないがアットホームな雰囲気の職場だ。",
+        overview: [
+          "舞台：現代日本",
+          "PL人数：3人",
+          "推奨技能：〈清掃に適切だと思う技能〉\n[清掃に適切だと思う技能の例：〈芸術：掃除〉〈化学〉〈薬学〉〈杖〉]",
+          "推定時間：14時間程度(全4話。1～3話：各3時間、4話：5時間）"
+        ],
+        recommend: [
+          "掃除をしたい",
+          "仕事をしたい",
+          "人の家の間取りが好き",
+          "邦画ドラマのような雰囲気のストーリーが好き"
+        ],
+        url: "https://yamori-trpg.booth.pm/items/8979305"
+      },
+      {
+        id: "suekyo",
+        rank: "末凶",
+        emoji: "🌀",
+        mood: "ominous",
+        rankColorClass: "text-purple-800",
+        oracle: "普段の行動に関わらず、憂目にあうこともあるでしょう。\n人を呪わずただあるがままに受け止め密やかに過ごしなさい。",
+        items: [
+          { label: "願望", text: "望み薄し。" },
+          { label: "商売", text: "控えよ。" },
+          { label: "失物", text: "低きところにあり。探すがよいとも限らない。" },
+          { label: "待人", text: "さわりあり。" }
+        ],
+        symbol: "✦",
+        scenarioTitle: "詰まっている",
+        author: "作者：やもり",
+        intro: "深夜零時に帰宅した探索者は、自宅の洗濯機が壊れていたことに気が付く。\n溜まった洗濯物、回ってきた回覧板。探索者は、疲れた体を叱咤してもう一度暗い道へ出ていくことになる。",
+        overview: [
+          "舞台：現代日本　深夜帰宅時",
+          "PL人数：1人(ソロシナリオ)",
+          "推奨技能：《目星》《聞き耳》11(7版では55)以上のDEX",
+          "推定時間：1時間",
+          "ロスト率：低"
+        ],
+        recommend: [
+          "突発卓でさっと準備できるソロシナリオが欲しい",
+          "短い時間でライトに怖い目に遭いたい",
+          "日常に潜むホラーが好き",
+          "継続探索者を死なない程度に嫌な目に遭わせたい"
+        ],
+        url: "https://yamori-trpg.booth.pm/items/5066972"
+      },
+      {
+        id: "daikyo",
+        rank: "大凶",
+        emoji: "💀",
+        mood: "ominous",
+        rankColorClass: "text-rose-900",
+        oracle: "未来に暗雲が立ち込め、先の見通しが立たない不安にさいなまれます。\n見えづらくとも、周りを信用し頼り合うことで道が開けていくでしょう。",
+        items: [
+          { label: "願望", text: "難し。易き手段は危険。" },
+          { label: "商売", text: "大きな困難に窮する。耐え忍べ。" },
+          { label: "失物", text: "出難し。人の手に渡ることもある。" },
+          { label: "待人", text: "さわりあり。当方から訪ねよ。" }
+        ],
+        symbol: "∀",
+        scenarioTitle: "Gunshot breaking the silence",
+        author: "作者：やもり",
+        intro: "光は闇の中に輝いている。闇はこれに打ち勝たなかった。\n ＿＿＿＿ヨハネによる福音書 1章5節",
+        overview: [
+          "舞台：1932年8月　ニューヨーク　マンハッタン島",
+          "PL人数：3～4人",
+          "推奨技能：高SAN値《銃火器を含む戦闘技能》《目星》《図書館》《聞き耳》",
+          "推定時間：前章5時間、後章5時間",
+          "ロスト率：中",
+          "職業HO：HO 聖職者(神父及び、シスター)、HO 探偵、HO マフィア"
+        ],
+        recommend: [
+          "原作小説に触れたストーリーの登場人物になりたい",
+          "時代物が好き",
+          "ジャズエイジ探索者の継続シナリオを探している",
+          "ドデカダイスロールを振りたい"
+        ],
+        url: "https://talto.cc/projects/lN0KDmRrDRoUJMZNruPph"
+      }
+    ];
+
+    // 半吉・半凶の原文細部補正（event_table.txtと完全一致させる）
+    OMIKUJI_DATA[4].items[1].text = "さわりあり。";
+    OMIKUJI_DATA[9].items[2].text = "出難し。";
+
+    let currentFortune = null;
+    let isDrawing = false;
+    let toastTimer = null;
+
+    /**
+     * HTMLエスケープ用ヘルパー
+     */
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    /**
+     * トースト通知を表示（alert()不使用）
+     */
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      if (!toast) return;
+      toast.textContent = message;
+      toast.classList.remove("hidden", "toast-show");
+      void toast.offsetWidth;
+      toast.classList.add("toast-show");
+
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add("hidden");
+      }, 2600);
+    }
+
+    /**
+     * 背景に舞う花びら・ポップ装飾を生成
+     */
+    function initAmbientPetals() {
+      try {
+        const container = document.getElementById("ambient-petals");
+        if (!container) return;
+        container.innerHTML = "";
+
+        const colors = ["#FFB7B2", "#FFD166", "#FFDAC1", "#B5EAD7", "#4CC9F0"];
+        const count = 14;
+        for (let i = 0; i < count; i++) {
+          const el = document.createElement("div");
+          el.className = "petal";
+          const size = 10 + Math.random() * 10;
+          el.style.width = `${size}px`;
+          el.style.height = `${size * 0.75}px`;
+          el.style.left = `${Math.random() * 100}vw`;
+          el.style.backgroundColor = colors[i % colors.length];
+          el.style.borderRadius = "70% 0 70% 0";
+          el.style.animationDuration = `${9 + Math.random() * 10}s`;
+          el.style.animationDelay = `${-Math.random() * 15}s`;
+          container.appendChild(el);
+        }
+      } catch (e) {
+        console.error("背景装飾の生成に失敗しました:", e);
+      }
+    }
+
+    /**
+     * 吉凶に応じたパーティクル演出を再生
+     */
+    function triggerBurstParticles(mood) {
+      try {
+        const container = document.getElementById("burst-container");
+        if (!container) return;
+        container.innerHTML = "";
+
+        const symbols = mood === "lucky"
+          ? ["🌸", "✨", "🎉", "⭐", "💮", "🍀"]
+          : ["💧", "☁️", "🌀", "🌧️", "⚡"];
+
+        const count = mood === "lucky" ? 28 : 20;
+        for (let i = 0; i < count; i++) {
+          const p = document.createElement("div");
+          p.className = "burst-particle text-xl sm:text-2xl select-none";
+          p.textContent = symbols[i % symbols.length];
+
+          const startX = 20 + Math.random() * 60;
+          const startY = 18 + Math.random() * 25;
+          const tx = (Math.random() - 0.5) * 320;
+          const ty = mood === "lucky" ? -60 + Math.random() * 340 : 120 + Math.random() * 260;
+          const rot = (Math.random() - 0.5) * 540;
+          const dur = 1.1 + Math.random() * 0.9;
+
+          p.style.left = `${startX}vw`;
+          p.style.top = `${startY}vh`;
+          p.style.setProperty("--tx", `${tx}px`);
+          p.style.setProperty("--ty", `${ty}px`);
+          p.style.setProperty("--rot", `${rot}deg`);
+          p.style.setProperty("--dur", `${dur}s`);
+
+          container.appendChild(p);
+        }
+
+        setTimeout(() => {
+          container.innerHTML = "";
+        }, 2300);
+      } catch (e) {
+        console.error("パーティクル演出でエラーが発生しました:", e);
+      }
+    }
+
+    /**
+     * 結果共有用URLを安全に生成
+     * （iframeやsrcdocプレビュー環境でも壊れないようフォールバック付き）
+     */
+    function buildShareUrl(resultId) {
+      try {
+        const href = window.location.href;
+        if (href && (href.startsWith("http://") || href.startsWith("https://"))) {
+          const url = new URL(href);
+          url.searchParams.set("result", resultId);
+          return url.toString();
+        }
+      } catch (e) {
+        // 特殊なプレビューURLの場合はフォールバックへ
+      }
+      return `?result=${encodeURIComponent(resultId)}`;
+    }
+
+    /**
+     * アドレスバーのクエリを安全に更新（sandboxed iframe対策）
+     */
+    function safeUpdateUrl(resultId) {
+      try {
+        const href = window.location.href;
+        if (href && (href.startsWith("http://") || href.startsWith("https://"))) {
+          const url = new URL(href);
+          if (resultId) {
+            url.searchParams.set("result", resultId);
+          } else {
+            url.searchParams.delete("result");
+          }
+          window.history.replaceState({}, "", url.toString());
+        }
+      } catch (e) {
+        // プレビュー環境などで history API が制限されている場合は無視して続行
+      }
+    }
+
+    /**
+     * BOOTH / TALTO のリッチリンクカードを描画
+     */
+    function renderLinkCard(fortune) {
+      const card = document.getElementById("scenario-link-card");
+      const icon = document.getElementById("link-badge-icon");
+      const pill = document.getElementById("link-service-pill");
+      const domainEl = document.getElementById("link-domain");
+      const titleEl = document.getElementById("link-card-title");
+      const subEl = document.getElementById("link-card-sub");
+
+      if (!card || !icon || !pill || !domainEl || !titleEl || !subEl) return;
+
+      card.href = fortune.url;
+      let hostname = "";
+      try {
+        hostname = new URL(fortune.url).hostname;
+      } catch (e) {
+        hostname = fortune.url;
+      }
+
+      const isBooth = fortune.url.includes("booth.pm");
+      const isTalto = fortune.url.includes("talto.cc");
+
+      // クラスをリセット
+      card.className = "group block rounded-2xl border-2 p-4 sm:p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md";
+
+      if (isBooth) {
+        card.classList.add("bg-rose-50/70", "border-rose-200", "hover:border-rose-400");
+        icon.className = "shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center text-white font-black text-xl shadow-sm bg-gradient-to-br from-rose-500 to-pink-500";
+        icon.textContent = "B";
+        pill.className = "text-[11px] font-black px-2 py-0.5 rounded-full text-white bg-rose-500";
+        pill.textContent = "BOOTH";
+      } else if (isTalto) {
+        card.className = "group block rounded-2xl border-2 p-4 sm:p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md bg-teal-50/70 border-teal-200 hover:border-teal-400";
+        icon.className = "shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center text-white font-black text-xl shadow-sm bg-gradient-to-br from-teal-500 to-sky-500";
+        icon.textContent = "T";
+        pill.className = "text-[11px] font-black px-2 py-0.5 rounded-full text-white bg-teal-600";
+        pill.textContent = "TALTO";
+      } else {
+        card.classList.add("bg-amber-50/70", "border-amber-200", "hover:border-amber-400");
+        icon.className = "shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center text-white font-black text-xl shadow-sm bg-amber-500";
+        icon.textContent = "🔗";
+        pill.className = "text-[11px] font-black px-2 py-0.5 rounded-full text-white bg-amber-500";
+        pill.textContent = "LINK";
+      }
+
+      domainEl.textContent = hostname;
+      titleEl.textContent = fortune.scenarioTitle;
+      subEl.textContent = `${fortune.author} ・ シナリオページを開く`;
+    }
+
+    /**
+     * おみくじ結果を画面に描画
+     */
+    function renderResult(fortune, skipScroll) {
+      currentFortune = fortune;
+
+      // ステージ切り替え
+      const drawStage = document.getElementById("draw-stage");
+      const resultStage = document.getElementById("result-stage");
+      if (drawStage) drawStage.classList.add("hidden");
+      if (resultStage) resultStage.classList.remove("hidden");
+
+      // 後光の色味（吉系：金色、凶系：神秘的な青紫）
+      const halo = document.getElementById("divine-halo");
+      if (halo) {
+        if (fortune.mood === "ominous") {
+          halo.classList.add("divine-halo-ominous");
+        } else {
+          halo.classList.remove("divine-halo-ominous");
+        }
+      }
+
+      // 御神籤本体（明朝体エリア）
+      const emojiLeft = document.getElementById("result-emoji-left");
+      const emojiRight = document.getElementById("result-emoji-right");
+      const rankEl = document.getElementById("result-rank");
+      const oracleEl = document.getElementById("result-oracle");
+      const itemsEl = document.getElementById("result-items");
+
+      if (emojiLeft) emojiLeft.textContent = fortune.emoji;
+      if (emojiRight) emojiRight.textContent = fortune.emoji;
+      if (rankEl) {
+        rankEl.textContent = fortune.rank;
+        rankEl.className = `text-4xl sm:text-5xl font-extrabold tracking-[0.22em] pl-[0.22em] drop-shadow-sm ${fortune.rankColorClass}`;
+      }
+      if (oracleEl) oracleEl.textContent = fortune.oracle;
+
+      // 願望・商売・失物・待人
+      if (itemsEl) {
+        itemsEl.innerHTML = "";
+        fortune.items.forEach((item) => {
+          const row = document.createElement("div");
+          row.className = "py-2.5 flex items-baseline gap-3";
+          row.innerHTML = `
+            <dt class="shrink-0 font-bold text-amber-900 tracking-wider flex items-center gap-1.5 min-w-[4.8rem]">
+              <span class="text-amber-600 text-xs">⚝</span>
+              <span>${escapeHtml(item.label)}</span>
+            </dt>
+            <dd class="text-stone-800 leading-relaxed">${escapeHtml(item.text)}</dd>
+          `;
+          itemsEl.appendChild(row);
+        });
+      }
+
+      // ラッキーシナリオ情報（丸ゴシックエリア）
+      const symbolEl = document.getElementById("scenario-symbol");
+      const titleEl = document.getElementById("scenario-title");
+      const authorEl = document.getElementById("scenario-author");
+      const introEl = document.getElementById("scenario-intro");
+      const overviewEl = document.getElementById("scenario-overview");
+      const recommendEl = document.getElementById("scenario-recommend");
+
+      if (symbolEl) symbolEl.textContent = fortune.symbol;
+      if (titleEl) titleEl.textContent = fortune.scenarioTitle;
+      if (authorEl) authorEl.textContent = `（${fortune.author}）`;
+      if (introEl) introEl.textContent = fortune.intro;
+
+      if (overviewEl) {
+        overviewEl.innerHTML = "";
+        fortune.overview.forEach((line) => {
+          const row = document.createElement("div");
+          row.className = "whitespace-pre-line";
+          const colonIdx = line.indexOf("：");
+          if (colonIdx > 0) {
+            const key = line.slice(0, colonIdx);
+            const val = line.slice(colonIdx + 1);
+            row.innerHTML = `<span class="inline-block font-bold text-sky-900 bg-white/85 px-2 py-0.5 rounded mr-1.5 text-xs border border-skyPop/40">${escapeHtml(key)}</span><span>${escapeHtml(val)}</span>`;
+          } else {
+            row.textContent = line;
+          }
+          overviewEl.appendChild(row);
+        });
+      }
+
+      if (recommendEl) {
+        recommendEl.innerHTML = "";
+        fortune.recommend.forEach((rec) => {
+          const li = document.createElement("li");
+          li.className = "flex items-start gap-2";
+          li.innerHTML = `<span class="text-shrineRed font-bold shrink-0">☞</span><span>${escapeHtml(rec)}</span>`;
+          recommendEl.appendChild(li);
+        });
+      }
+
+      // リッチリンクカード更新
+      renderLinkCard(fortune);
+
+      // URL更新＆共有URLプレビュー表示
+      safeUpdateUrl(fortune.id);
+      const shareUrl = buildShareUrl(fortune.id);
+      const previewEl = document.getElementById("result-url-preview");
+      if (previewEl) previewEl.textContent = shareUrl;
+
+      // パーティクル演出
+      triggerBurstParticles(fortune.mood);
+
+      if (!skipScroll) {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    }
+
+    /**
+     * おみくじを引く（抽選アニメーション付き）
+     */
+    function drawOmikuji() {
+      if (isDrawing) return;
+      isDrawing = true;
+
+      const drawStage = document.getElementById("draw-stage");
+      const resultStage = document.getElementById("result-stage");
+      const box = document.getElementById("omikuji-box");
+      const stick = document.getElementById("omikuji-stick");
+      const btn = document.getElementById("draw-btn");
+      const statusText = document.getElementById("draw-status-text");
+
+      if (resultStage) resultStage.classList.add("hidden");
+      if (drawStage) drawStage.classList.remove("hidden");
+
+      if (btn) btn.disabled = true;
+      if (statusText) statusText.textContent = "カシャカシャ… 神様にお伺いしています…！";
+
+      if (box) {
+        box.classList.remove("omikuji-idle", "omikuji-shaking");
+        void box.offsetWidth;
+        box.classList.add("omikuji-shaking");
+      }
+
+      if (stick) {
+        stick.classList.remove("stick-pop-out");
+        stick.style.opacity = "0";
+      }
+
+      // 棒が飛び出すタイミング
+      setTimeout(() => {
+        if (stick) {
+          stick.classList.add("stick-pop-out");
+        }
+        if (statusText) statusText.textContent = "おみくじが出ました！";
+      }, 950);
+
+      // 結果表示
+      setTimeout(() => {
+        const picked = OMIKUJI_DATA[Math.floor(Math.random() * OMIKUJI_DATA.length)];
+        if (box) {
+          box.classList.remove("omikuji-shaking");
+          box.classList.add("omikuji-idle");
+        }
+        if (btn) btn.disabled = false;
+        if (statusText) statusText.textContent = "筒をタップするか、下のボタンからおみくじを引いてね！";
+        isDrawing = false;
+
+        renderResult(picked, false);
+      }, 1550);
+    }
+
+    /**
+     * 鳥居の前の初期画面に戻る
+     */
+    function backToTop() {
+      if (isDrawing) return;
+      const drawStage = document.getElementById("draw-stage");
+      const resultStage = document.getElementById("result-stage");
+      const stick = document.getElementById("omikuji-stick");
+
+      if (resultStage) resultStage.classList.add("hidden");
+      if (drawStage) drawStage.classList.remove("hidden");
+      if (stick) {
+        stick.classList.remove("stick-pop-out");
+        stick.style.opacity = "0";
+      }
+      safeUpdateUrl(null);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    /**
+     * X（旧Twitter）へタグと結果URL付きでシェア
+     */
+    function shareToX() {
+      if (!currentFortune) return;
+      const shareUrl = buildShareUrl(currentFortune.id);
+      const isFullUrl = shareUrl.startsWith("http://") || shareUrl.startsWith("https://");
+
+      const postText =
+        `⛩️ CoCシナリオおみくじ with 紙コップ卓 ⛩️\n` +
+        `運勢は【${currentFortune.emoji}${currentFortune.rank}${currentFortune.emoji}】でした！\n` +
+        `ラッキーシナリオ：『${currentFortune.scenarioTitle}』（${currentFortune.author}）\n`;
+
+      const intentUrl = new URL("https://twitter.com/intent/tweet");
+      intentUrl.searchParams.set("text", postText);
+      intentUrl.searchParams.set("hashtags", "CoCシナリオおみくじ,紙コップ卓");
+      if (isFullUrl) {
+        intentUrl.searchParams.set("url", shareUrl);
+      }
+
+      window.open(intentUrl.toString(), "_blank", "noopener,noreferrer");
+    }
+
+    /**
+     * 結果URLをクリップボードへコピー（iFrame対応のため execCommand を優先使用）
+     */
+    function copyResultUrl() {
+      if (!currentFortune) return;
+      const shareUrl = buildShareUrl(currentFortune.id);
+
+      try {
+        const tempInput = document.createElement("textarea");
+        tempInput.value = shareUrl;
+        tempInput.setAttribute("readonly", "");
+        tempInput.style.position = "fixed";
+        tempInput.style.left = "-9999px";
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        const copied = document.execCommand("copy");
+        document.body.removeChild(tempInput);
+
+        if (copied) {
+          showToast("🔗 結果URLをコピーしました！");
+          return;
+        }
+      } catch (e) {
+        // 失敗時は下の処理へ
+      }
+
+      showToast("URL欄からコピーしてください");
+    }
+
+    /**
+     * アプリ初期化（イベントリスナー登録＆URLクエリチェック）
+     */
+    function initApp() {
+      initAmbientPetals();
+
+      const drawBtn = document.getElementById("draw-btn");
+      const omikujiBox = document.getElementById("omikuji-box");
+      const redrawBtn = document.getElementById("redraw-btn");
+      const backTopBtn = document.getElementById("back-top-btn");
+      const shareXBtn = document.getElementById("share-x-btn");
+      const copyUrlBtn = document.getElementById("copy-url-btn");
+
+      if (drawBtn) drawBtn.addEventListener("click", drawOmikuji);
+      if (redrawBtn) redrawBtn.addEventListener("click", drawOmikuji);
+      if (backTopBtn) backTopBtn.addEventListener("click", backToTop);
+      if (shareXBtn) shareXBtn.addEventListener("click", shareToX);
+      if (copyUrlBtn) copyUrlBtn.addEventListener("click", copyResultUrl);
+
+      if (omikujiBox) {
+        omikujiBox.addEventListener("click", drawOmikuji);
+        omikujiBox.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            drawOmikuji();
+          }
+        });
+      }
+
+      // ?result=<id> がURLにあれば直接そのおみくじ結果を表示
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const resultId = params.get("result");
+        if (resultId) {
+          const found = OMIKUJI_DATA.find((item) => item.id === resultId);
+          if (found) {
+            renderResult(found, true);
+          }
+        }
+      } catch (e) {
+        // クエリ取得不可の環境では通常画面のまま開始
+      }
+    }
+
+    // DOM準備完了後に安全に起動
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>
